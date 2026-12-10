@@ -746,7 +746,10 @@ function deflation_result(workspace::DeflationWorkspace)
     if isempty(found)
         # No feasible distinct solution was found: report the best sub-result
         # (e.g. the first undeflated solve).
-        best_ind = argmin(r -> r.minimum, results)
+        isempty(results) && throw(
+            ArgumentError("Deflation completed without producing a subproblem result.")
+        )
+        best_ind = argmin(i -> results[i].minimum, eachindex(results))
         best = results[best_ind]
         return DeflationResult(
             best.minimum,
