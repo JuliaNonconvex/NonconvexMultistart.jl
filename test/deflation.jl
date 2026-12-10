@@ -178,6 +178,26 @@ end
     @test r.minimum < 1e-4
 end
 
+@testitem "Deflation fallback chooses the result index" begin
+    using NonconvexMultistart, NonconvexIpopt, NonconvexCore, Test
+
+    m = Model(x -> (x[1] - 1)^2)
+    addvar!(m, [-2.0], [2.0])
+    vm, x0, _ = NonconvexCore.tovecmodel(m, [0.0])
+    alg = DeflatedAlg(IpoptAlg())
+    options = DeflationOptions(sub_options=IpoptOptions(), iters=1)
+    workspace = Workspace(vm, alg, x0; options)
+    result = optimize(vm, IpoptAlg(), x0; options=IpoptOptions())
+    push!(workspace.results, result)
+
+    fallback = NonconvexMultistart.deflation_result(workspace)
+    @test fallback.minimum ≈ result.minimum
+    @test fallback.minimizer ≈ result.minimizer
+    @test_throws ArgumentError NonconvexMultistart.deflation_result(
+        Workspace(vm, alg, x0; options)
+    )
+end
+
 @testitem "Deflation capability checks" begin
     using NonconvexMultistart, NonconvexIpopt, Test
 
